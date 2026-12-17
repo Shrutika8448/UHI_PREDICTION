@@ -11,7 +11,13 @@ CARTO_ATTR = (
 
 def _carto_map(center_lat, center_lon, style):
     """Folium map using Carto raster tiles that require an API key."""
-    api_key = os.environ.get("CARTO_API_KEY", "")
+    api_key = os.environ.get("CARTO_API_KEY", "").strip()
+    if not api_key:
+        return folium.Map(
+            location=[center_lat, center_lon],
+            zoom_start=11,
+            tiles="OpenStreetMap",
+        )
     tiles = (
         f"https://basemaps.cartocdn.com/rastertiles/{style}/{{z}}/{{x}}/{{y}}.png"
         f"?key={api_key}"
@@ -82,7 +88,7 @@ def generate_future_heatmap(df, city):
     center_lat = df["lat"].mean()
     center_lon = df["lon"].mean()
     
-
+    m = _carto_map(center_lat, center_lon, "voyager")
     
     # Extract coordinates and weights (future_risk_3months score)
     heat_data = [[row['lat'], row['lon'], row['future_risk_3months']] for index, row in df.iterrows()]
