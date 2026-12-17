@@ -1,6 +1,28 @@
+import os
 import folium
 from folium.plugins import HeatMap
 from branca.element import Template, MacroElement
+
+CARTO_ATTR = (
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '
+    'contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+)
+
+
+def _carto_map(center_lat, center_lon, style):
+    """Folium map using Carto raster tiles that require an API key."""
+    api_key = os.environ.get("CARTO_API_KEY", "")
+    tiles = (
+        f"https://basemaps.cartocdn.com/rastertiles/{style}/{{z}}/{{x}}/{{y}}.png"
+        f"?key={api_key}"
+    )
+    return folium.Map(
+        location=[center_lat, center_lon],
+        zoom_start=11,
+        tiles=tiles,
+        attr=CARTO_ATTR,
+    )
+
 
 def generate_current_heatmap(df, city):
     """
@@ -13,7 +35,7 @@ def generate_current_heatmap(df, city):
     center_lat = df["lat"].mean()
     center_lon = df["lon"].mean()
     
-    m = folium.Map(location=[center_lat, center_lon], zoom_start=11, tiles="CartoDB dark_matter")
+    m = _carto_map(center_lat, center_lon, "voyager")
     
     # Extract coordinates and weights (risk score)
     heat_data = [[row['lat'], row['lon'], row['risk']] for index, row in df.iterrows()]
@@ -60,7 +82,7 @@ def generate_future_heatmap(df, city):
     center_lat = df["lat"].mean()
     center_lon = df["lon"].mean()
     
-    m = folium.Map(location=[center_lat, center_lon], zoom_start=11, tiles="CartoDB positron")
+
     
     # Extract coordinates and weights (future_risk_3months score)
     heat_data = [[row['lat'], row['lon'], row['future_risk_3months']] for index, row in df.iterrows()]
