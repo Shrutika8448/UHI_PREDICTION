@@ -91,24 +91,28 @@ def generate_maps():
         return jsonify(cached["data"])
 
     print(f"MAPS CACHE MISS for {city} — generating")
-    df = extract(city)
+    try:
+        df = extract(city)
 
-    if "Albedo" in df.columns:
-        df["Albedo"] = df["Albedo"] * 10000.0
+        if "Albedo" in df.columns:
+            df["Albedo"] = df["Albedo"] * 10000.0
 
-    df["prediction"] = model.predict(df[FEATURES])
-    df = compute(df)
-    df = enrich_dataframe(df, model, FEATURES)
+        df["prediction"] = model.predict(df[FEATURES])
+        df = compute(df)
+        df = enrich_dataframe(df, model, FEATURES)
 
-    current_map_html = generate_current_heatmap(df, city)
-    future_map_html = generate_future_heatmap(df, city)
+        current_map_html = generate_current_heatmap(df, city)
+        future_map_html = generate_future_heatmap(df, city)
 
-    result = {
-        "current_map": current_map_html,
-        "future_map": future_map_html
-    }
-    _maps_cache[city] = {"data": result, "timestamp": time.time()}
-    return jsonify(result)
+        result = {
+            "current_map": current_map_html,
+            "future_map": future_map_html
+        }
+        _maps_cache[city] = {"data": result, "timestamp": time.time()}
+        return jsonify(result)
+    except Exception as e:
+        print(f"GENERATE-MAPS ERROR: {e}")
+        return jsonify({"error": str(e)}), 500
 
 def _run_analyze(city):
     """Heavy analysis pipeline — called only on cache miss."""
